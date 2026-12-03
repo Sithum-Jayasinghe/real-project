@@ -29,6 +29,21 @@ CREATE TABLE products (
 CREATE INDEX idx_products_name ON products (product_name);
 
 -- -------------------------------------------------------------
+-- processed_orders: idempotency guard for Kafka event consumption
+-- -------------------------------------------------------------
+CREATE TABLE processed_orders (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    order_id     BIGINT      NOT NULL,
+    result       VARCHAR(20) NOT NULL,
+    processed_at TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_processed_orders_order UNIQUE (order_id),
+    CONSTRAINT chk_processed_result CHECK (result IN ('CONFIRMED', 'REJECTED'))
+) ENGINE = InnoDB;
+
+CREATE INDEX idx_processed_orders_order ON processed_orders (order_id);
+
+-- -------------------------------------------------------------
 -- Optional: seed data so the API can be tested immediately
 -- -------------------------------------------------------------
 INSERT INTO products (product_name, description, price, available_quantity) VALUES
