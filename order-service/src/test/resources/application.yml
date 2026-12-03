@@ -7,3 +7,25 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  kafka:
+    # EmbeddedKafka (used by KafkaEventProcessingTest) injects the real port here
+    bootstrap-servers: ${spring.embedded.kafka.brokers:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.value.default.type: com.smartorder.orderservice.event.InventoryResultEvent
+        spring.json.trusted.packages: com.smartorder.orderservice.event
+
+app:
+  kafka:
+    enabled: true
+    topic-order-events: order-events
+    topic-inventory-events: inventory-events

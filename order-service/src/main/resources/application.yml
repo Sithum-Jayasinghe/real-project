@@ -23,10 +23,28 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        spring.json.add.type.headers: false   # consumers decide their own type
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.value.default.type: com.smartorder.orderservice.event.InventoryResultEvent
+        spring.json.trusted.packages: com.smartorder.orderservice.event
+
 logging:
   level:
     com.smartorder: INFO
     org.hibernate.SQL: DEBUG
+    org.springframework.kafka: INFO
 
 springdoc:
   swagger-ui:
@@ -34,7 +52,7 @@ springdoc:
 
 app:
   kafka:
-    enabled: false   # flipped to true in Stage 5
+    enabled: true    # events now flow through Kafka
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     topic-order-events: order-events
     topic-inventory-events: inventory-events
