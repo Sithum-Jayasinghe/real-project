@@ -1,0 +1,213 @@
+{
+  "info": {
+    "name": "Smart Order Processing System",
+    "description": "Complete API test collection for the Smart Order Processing System. Run the Order Service on port 8081 and Inventory Service on port 8082 before using this collection.",
+    "_postman_id": "smart-order-processing-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "order_base", "value": "http://localhost:8081" },
+    { "key": "inv_base",   "value": "http://localhost:8082" },
+    { "key": "order_id",   "value": "1" },
+    { "key": "product_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Inventory Service",
+      "item": [
+        {
+          "name": "GET all products",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/api/products",
+            "description": "Returns all products sorted by name. Use this to find product IDs before creating orders."
+          }
+        },
+        {
+          "name": "GET product by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/api/products/{{product_id}}"
+          }
+        },
+        {
+          "name": "GET product stock",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/api/products/{{product_id}}/stock",
+            "description": "Returns available quantity and inStock boolean."
+          }
+        },
+        {
+          "name": "POST create product",
+          "request": {
+            "method": "POST",
+            "url": "{{inv_base}}/api/products",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Webcam 1080p\",\n  \"description\": \"Full HD USB webcam with built-in mic\",\n  \"price\": 35.00,\n  \"availableQuantity\": 25\n}"
+            },
+            "description": "201 on success. 409 if product name already exists. 400 on validation failure."
+          }
+        },
+        {
+          "name": "PUT update product",
+          "request": {
+            "method": "PUT",
+            "url": "{{inv_base}}/api/products/{{product_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Laptop Pro 15\",\n  \"description\": \"Updated: 32GB RAM, 1TB SSD\",\n  \"price\": 1399.00,\n  \"availableQuantity\": 8\n}"
+            },
+            "description": "Updates all fields of an existing product. 404 if not found."
+          }
+        },
+        {
+          "name": "POST create product - duplicate name (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{inv_base}}/api/products",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Laptop Pro 15\",\n  \"price\": 999.00,\n  \"availableQuantity\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "GET product by ID - not found (expect 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/api/products/9999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "POST create order - success (PENDING → CONFIRMED)",
+          "request": {
+            "method": "POST",
+            "url": "{{order_base}}/api/orders",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Sithum Jayasinghe\",\n  \"customerEmail\": \"sithum@example.com\",\n  \"items\": [\n    { \"productId\": 2, \"quantity\": 2, \"unitPrice\": 25.50 },\n    { \"productId\": 3, \"quantity\": 1, \"unitPrice\": 45.00 }\n  ]\n}"
+            },
+            "description": "Order is saved as PENDING. Within a few seconds Kafka delivers the inventory result and the status changes to CONFIRMED (stock available) or REJECTED (insufficient stock)."
+          }
+        },
+        {
+          "name": "POST create order - insufficient stock (PENDING → REJECTED)",
+          "request": {
+            "method": "POST",
+            "url": "{{order_base}}/api/orders",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"customerEmail\": \"test@example.com\",\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 500, \"unitPrice\": 1250.00 }\n  ]\n}"
+            },
+            "description": "Requests 500 laptops when only 10 are in stock. Order will be REJECTED."
+          }
+        },
+        {
+          "name": "POST create order - unknown product (PENDING → REJECTED)",
+          "request": {
+            "method": "POST",
+            "url": "{{order_base}}/api/orders",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"customerEmail\": \"test@example.com\",\n  \"items\": [\n    { \"productId\": 9999, \"quantity\": 1, \"unitPrice\": 10.00 }\n  ]\n}"
+            },
+            "description": "Product 9999 does not exist. Order will be REJECTED."
+          }
+        },
+        {
+          "name": "GET all orders",
+          "request": {
+            "method": "GET",
+            "url": "{{order_base}}/api/orders",
+            "description": "Returns all orders, newest first. Check status after a few seconds to see PENDING → CONFIRMED/REJECTED."
+          }
+        },
+        {
+          "name": "GET order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{order_base}}/api/orders/{{order_id}}",
+            "description": "Poll this endpoint after placing an order to see the final status."
+          }
+        },
+        {
+          "name": "POST create order - invalid email (expect 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{order_base}}/api/orders",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Bad Request\",\n  \"customerEmail\": \"not-an-email\",\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 1, \"unitPrice\": 10.00 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "POST create order - empty items (expect 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{order_base}}/api/orders",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Bad Request\",\n  \"customerEmail\": \"valid@example.com\",\n  \"items\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "GET order by ID - not found (expect 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{order_base}}/api/orders/9999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Swagger / OpenAPI",
+      "item": [
+        {
+          "name": "Order Service - Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": "{{order_base}}/swagger-ui/index.html"
+          }
+        },
+        {
+          "name": "Order Service - OpenAPI JSON",
+          "request": {
+            "method": "GET",
+            "url": "{{order_base}}/v3/api-docs"
+          }
+        },
+        {
+          "name": "Inventory Service - Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/swagger-ui/index.html"
+          }
+        },
+        {
+          "name": "Inventory Service - OpenAPI JSON",
+          "request": {
+            "method": "GET",
+            "url": "{{inv_base}}/v3/api-docs"
+          }
+        }
+      ]
+    }
+  ]
+}
