@@ -25,6 +25,13 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    # For Upstash: set KAFKA_SECURITY=SSL, KAFKA_USERNAME, KAFKA_PASSWORD via env
+    security:
+      protocol: ${KAFKA_SECURITY:PLAINTEXT}
+    properties:
+      "[sasl.jaas.config]": ${KAFKA_JAAS:org.apache.kafka.common.security.plain.PlainLoginModule required;}
+      "[sasl.mechanism]": ${KAFKA_SASL_MECHANISM:PLAIN}
+      "[security.protocol]": ${KAFKA_SECURITY:PLAINTEXT}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
