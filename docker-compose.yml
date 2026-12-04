@@ -40,10 +40,11 @@ services:
     ports:
       - "29092:9092"   # available to the host for debugging
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/9092"]
       interval: 10s
-      timeout: 10s
-      retries: 15
+      timeout: 5s
+      retries: 20
+      start_period: 40s
 
   # ---------- Kafka UI (optional but handy) ----------
   kafka-ui:
