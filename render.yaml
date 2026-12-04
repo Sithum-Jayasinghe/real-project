@@ -1,16 +1,15 @@
-# Render deployment blueprint — connects this repo to two free web services.
+# Render deployment blueprint — connects this repo to two free Docker web services.
 # Sign in at https://render.com, then: New > Blueprint > select this repo.
-# Fill in the environment variables for each service (TiDB + Upstash values)
+# Fill in the environment variables for each service (TiDB + Aiven Kafka values)
 # when prompted, or set them in the Render dashboard after the first deploy.
 
 services:
   - type: web
     name: order-service
-    runtime: java
+    runtime: docker
     rootDir: order-service
-    buildCommand: mvn package -DskipTests -B
-    startCommand: java -jar target/order-service-1.0.0.jar
     plan: free
+    healthCheckPath: /api/orders
     envVars:
       - key: DB_URL
         sync: false          # set in dashboard: TiDB URL with /order_db
@@ -19,29 +18,40 @@ services:
       - key: DB_PASSWORD
         sync: false          # TiDB password
       - key: KAFKA_BOOTSTRAP_SERVERS
-        sync: false          # Upstash Kafka endpoint
+        sync: false          # Aiven Kafka SASL endpoint
+      - key: KAFKA_SECURITY
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: SCRAM-SHA-256
+      - key: KAFKA_JAAS
+        sync: false          # ScramLoginModule JAAS config
       - key: CORS_ORIGINS
         sync: false          # your Vercel frontend URL
       - key: SPRING_PROFILES_ACTIVE
-        value: default
+        value: prod
 
   - type: web
     name: inventory-service
-    runtime: java
+    runtime: docker
     rootDir: inventory-service
-    buildCommand: mvn package -DskipTests -B
-    startCommand: java -jar target/inventory-service-1.0.0.jar
     plan: free
+    healthCheckPath: /api/products
     envVars:
       - key: DB_URL
-        sync: false          # TiDB URL with /inventory_db
+        sync: false          # set in dashboard: TiDB URL with /inventory_db
       - key: DB_USERNAME
         sync: false          # TiDB username
       - key: DB_PASSWORD
         sync: false          # TiDB password
       - key: KAFKA_BOOTSTRAP_SERVERS
-        sync: false          # Upstash Kafka endpoint
+        sync: false          # Aiven Kafka SASL endpoint
+      - key: KAFKA_SECURITY
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: SCRAM-SHA-256
+      - key: KAFKA_JAAS
+        sync: false          # ScramLoginModule JAAS config
       - key: CORS_ORIGINS
         sync: false          # your Vercel frontend URL
       - key: SPRING_PROFILES_ACTIVE
-        value: default
+        value: prod

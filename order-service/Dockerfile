@@ -14,6 +14,7 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 
 COPY --from=build /app/target/order-service-1.0.0.jar app.jar
+COPY src/main/resources/certs/aiven-ca.pem /app/aiven-ca.pem
 
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

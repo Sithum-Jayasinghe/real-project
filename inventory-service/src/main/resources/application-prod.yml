@@ -1,0 +1,5 @@
+spring:
+  kafka:
+    properties:
+      "[ssl.truststore.type]": PEM
+      "[ssl.truststore.location]": /app/aiven-ca.pem
