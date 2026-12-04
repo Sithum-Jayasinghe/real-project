@@ -17,4 +17,4 @@ COPY --from=build /app/target/inventory-service-1.0.0.jar app.jar
 COPY src/main/resources/certs/aiven-ca.pem /app/aiven-ca.pem
 
 EXPOSE 8082
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m", "-jar", "app.jar"]
