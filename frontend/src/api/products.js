@@ -1,4 +1,7 @@
-const BASE = '/api/products'
+// In production set VITE_API_PRODUCTS to the deployed Inventory Service URL
+// (e.g. https://inventory-service-xxxx.onrender.com). In dev it stays empty
+// so requests go through the Vite proxy.
+const BASE = (import.meta.env.VITE_API_PRODUCTS || '') + '/api/products'
 
 export async function fetchProducts() {
   const res = await fetch(BASE)

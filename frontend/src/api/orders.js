@@ -1,4 +1,7 @@
-const BASE = '/api/orders'
+// In production set VITE_API_ORDERS to the deployed Order Service URL
+// (e.g. https://order-service-xxxx.onrender.com). In dev it stays empty
+// so requests go through the Vite proxy.
+const BASE = (import.meta.env.VITE_API_ORDERS || '') + '/api/orders'
 
 export async function fetchOrders() {
   const res = await fetch(BASE)
